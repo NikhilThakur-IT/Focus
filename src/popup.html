@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Focus</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header>
+        <div class="mark" aria-hidden="true"></div>
+        <div>
+          <p>WEBSITE BLOCKER</p>
+          <h1>Focus</h1>
+        </div>
+      </header>
+      <section class="status-card">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div>
+          <strong id="status-title">Loading…</strong>
+          <p id="status-detail">Checking your block list.</p>
+        </div>
+      </section>
+      <button id="quick-block" class="primary-button" type="button" disabled>Checking this page…</button>
+      <button id="open-settings" class="secondary-button" type="button">Open locked settings</button>
+      <p id="popup-message" class="popup-message" role="alert"></p>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

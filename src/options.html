@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Focus settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="brand-row">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span>
+          </div>
+          <div>
+            <p class="eyebrow">WEBSITE BLOCKER</p>
+            <h1>Focus</h1>
+          </div>
+        </div>
+        <button id="lock-button" class="button button-quiet is-hidden" type="button">
+          Lock now
+        </button>
+      </header>
+
+      <section id="loading-screen" class="panel panel-centered" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading Focus…</p>
+      </section>
+
+      <section id="setup-screen" class="panel panel-centered is-hidden" aria-labelledby="setup-title">
+        <div class="lock-illustration" aria-hidden="true"></div>
+        <p class="eyebrow">ONE-TIME SETUP</p>
+        <h2 id="setup-title">Protect your block list</h2>
+        <p class="supporting-copy">
+          Create a password that is exactly 32 characters. Focus stores only a salted hash.
+        </p>
+        <form id="setup-form" class="form-stack" novalidate>
+          <label for="setup-password">Password</label>
+          <div class="password-field">
+            <input
+              id="setup-password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              maxlength="64"
+              required
+            />
+            <span id="setup-count" class="character-count">0 / 32</span>
+          </div>
+          <label for="setup-confirm">Confirm password</label>
+          <input
+            id="setup-confirm"
+            name="confirm"
+            type="password"
+            autocomplete="new-password"
+            maxlength="64"
+            required
+          />
+          <p id="setup-error" class="form-message" role="alert"></p>
+          <button class="button button-primary" type="submit">Create password</button>
+        </form>
+      </section>
+
+      <section id="locked-screen" class="panel panel-centered is-hidden" aria-labelledby="locked-title">
+        <div class="lock-illustration" aria-hidden="true"></div>
+        <p class="eyebrow">SETTINGS LOCKED</p>
+        <h2 id="locked-title">Enter your password</h2>
+        <p class="supporting-copy">Your block list remains active while settings are locked.</p>
+        <form id="unlock-form" class="form-stack" novalidate>
+          <label for="unlock-password">32-character password</label>
+          <input
+            id="unlock-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="64"
+            required
+          />
+          <p id="unlock-error" class="form-message" role="alert"></p>
+          <button class="button button-primary" type="submit">Unlock settings</button>
+        </form>
+      </section>
+
+      <section id="unlock-delay-screen" class="panel panel-centered is-hidden" aria-labelledby="delay-title">
+        <div class="pause-ring" aria-hidden="true">
+          <strong id="unlock-countdown">30</strong>
+        </div>
+        <p class="eyebrow">INTENTIONAL PAUSE</p>
+        <h2 id="delay-title">Do you still need to change this?</h2>
+        <p class="supporting-copy">
+          Your password was correct. The block list will stay locked for 30 seconds so an impulse has time to pass.
+        </p>
+        <div class="pause-actions">
+          <button id="cancel-unlock" class="button button-secondary" type="button">Stay focused</button>
+          <button id="complete-unlock" class="button button-primary" type="button" disabled>
+            Continue to settings
+          </button>
+        </div>
+        <p id="delay-message" class="form-message" role="alert"></p>
+      </section>
+
+      <section id="dashboard" class="dashboard is-hidden">
+        <section class="panel add-panel" aria-labelledby="add-title">
+          <div>
+            <p class="eyebrow">BLOCK A DISTRACTION</p>
+            <h2 id="add-title">Add a website or page</h2>
+          </div>
+          <form id="add-form" class="add-form" novalidate>
+            <label class="sr-only" for="target-input">Website or URL</label>
+            <input
+              id="target-input"
+              name="target"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="youtube.com or https://example.com/page"
+              maxlength="2048"
+              required
+            />
+            <button class="button button-primary" type="submit">Add</button>
+          </form>
+          <p class="field-hint">A domain blocks the whole site. A URL with a path blocks that exact page.</p>
+          <p id="add-message" class="form-message" role="alert"></p>
+        </section>
+
+        <section class="panel list-panel" aria-labelledby="list-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ALWAYS ACTIVE</p>
+              <h2 id="list-title">Block list</h2>
+            </div>
+            <span id="blocked-count" class="count-pill">0</span>
+          </div>
+          <div id="empty-state" class="empty-state">
+            <p>No websites blocked yet.</p>
+            <span>Add your first distraction above.</span>
+          </div>
+          <ul id="blocked-list" class="blocked-list" aria-live="polite"></ul>
+        </section>
+
+        <section class="panel stats-panel" aria-labelledby="stats-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ACCOUNTABILITY</p>
+              <h2 id="stats-title">Unlock activity</h2>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat">
+              <strong id="password-entries">0</strong>
+              <span>Password entries</span>
+            </div>
+            <div class="stat">
+              <strong id="successful-unlocks">0</strong>
+              <span>Successful unlocks</span>
+            </div>
+            <div class="stat">
+              <strong id="failed-unlocks">0</strong>
+              <span>Failed entries</span>
+            </div>
+          </div>
+          <p id="last-unlocked" class="last-unlocked">Never unlocked</p>
+        </section>
+
+        <details class="panel password-panel">
+          <summary>Change password</summary>
+          <form id="change-password-form" class="form-stack compact-form" novalidate>
+            <label for="new-password">New 32-character password</label>
+            <div class="password-field">
+              <input
+                id="new-password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                maxlength="64"
+                required
+              />
+              <span id="new-password-count" class="character-count">0 / 32</span>
+            </div>
+            <label for="new-password-confirm">Confirm new password</label>
+            <input
+              id="new-password-confirm"
+              name="confirm"
+              type="password"
+              autocomplete="new-password"
+              maxlength="64"
+              required
+            />
+            <p id="change-password-message" class="form-message" role="alert"></p>
+            <button class="button button-secondary" type="submit">Update password</button>
+          </form>
+        </details>
+
+        <p class="session-note">Settings relock automatically after 10 minutes.</p>
+      </section>
+    </main>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

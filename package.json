@@ -1,0 +1,14 @@
+{
+  "name": "focus-site-blocker",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Lean, password-protected website blocker for Chrome and Brave.",
+  "scripts": {
+    "check": "node --check src/core.js && node --check src/security.js && node --check src/service-worker.js && node --check src/options.js && node --check src/popup.js && node --check src/blocked.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
