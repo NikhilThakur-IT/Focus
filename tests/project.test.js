@@ -12,6 +12,7 @@ test("manifest is valid Manifest V3 and references existing local files", async 
   assert.ok(manifest.permissions.includes("activeTab"));
   assert.ok(manifest.permissions.includes("alarms"));
   assert.ok(manifest.permissions.includes("declarativeNetRequest"));
+  assert.ok(manifest.permissions.includes("favicon"));
   assert.ok(manifest.permissions.includes("storage"));
   assert.ok(manifest.host_permissions.includes("<all_urls>"));
 

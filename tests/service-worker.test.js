@@ -93,6 +93,16 @@ test("service worker adds friction to unlocks and removals while keeping blockin
   assert.equal(initialAdd.ok, true);
   assert.equal(dynamicRules[0].condition.urlFilter, "||example.com^");
 
+  const categoryAdd = await send({
+    type: "ADD_TARGETS",
+    unlockToken: setup.unlockToken,
+    targets: ["social.example", "video.example", "social.example", "example.com"],
+  });
+  assert.equal(categoryAdd.ok, true);
+  assert.equal(categoryAdd.addedCount, 2, "batch adds are deduplicated");
+  assert.equal(categoryAdd.dashboard.blockedItems.length, 3);
+  assert.equal(new Set(dynamicRules.map((rule) => rule.id)).size, 3);
+
   await send({ type: "LOCK", unlockToken: setup.unlockToken });
   const rejectedAdd = await send({
     type: "ADD_TARGET",
@@ -138,7 +148,7 @@ test("service worker adds friction to unlocks and removals while keeping blockin
   });
   assert.equal(removal.ok, true);
   assert.ok(Date.parse(removal.dashboard.blockedItems[0].removeAfter) > Date.now());
-  assert.equal(dynamicRules.length, 1, "the rule stays active during cooling off");
+  assert.equal(dynamicRules.length, 3, "the rule stays active during cooling off");
   assert.equal(alarms.size, 1);
 
   const cancelled = await send({
@@ -148,18 +158,18 @@ test("service worker adds friction to unlocks and removals while keeping blockin
   });
   assert.equal(cancelled.ok, true);
   assert.equal(cancelled.dashboard.blockedItems[0].removeAfter, undefined);
-  assert.equal(dynamicRules.length, 1);
+  assert.equal(dynamicRules.length, 3);
   assert.equal(alarms.size, 0);
 
   const quickAdd = await send({ type: "QUICK_ADD_SITE", target: "quick.example" });
   assert.equal(quickAdd.ok, true);
   assert.equal(quickAdd.alreadyBlocked, false);
-  assert.equal(dynamicRules.length, 2);
+  assert.equal(dynamicRules.length, 4);
 
   const duplicateQuickAdd = await send({ type: "QUICK_ADD_SITE", target: "quick.example" });
   assert.equal(duplicateQuickAdd.ok, true);
   assert.equal(duplicateQuickAdd.alreadyBlocked, true);
-  assert.equal(dynamicRules.length, 2);
+  assert.equal(dynamicRules.length, 4);
 
   assert.equal(typeof alarmListener, "function");
   delete globalThis.chrome;

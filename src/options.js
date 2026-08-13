@@ -36,12 +36,75 @@ const newPassword = document.querySelector("#new-password");
 const newPasswordConfirm = document.querySelector("#new-password-confirm");
 const newPasswordCount = document.querySelector("#new-password-count");
 const changePasswordMessage = document.querySelector("#change-password-message");
+const categoryGrid = document.querySelector("#category-grid");
+const categoryMessage = document.querySelector("#category-message");
+const popularGrid = document.querySelector("#popular-grid");
+const popularMessage = document.querySelector("#popular-message");
+
+const CATEGORIES = [
+  {
+    id: "social",
+    name: "Social",
+    icon: "\u{1F4AC}",
+    domains: ["facebook.com", "instagram.com", "x.com", "tiktok.com", "reddit.com", "linkedin.com", "discord.com", "snapchat.com"],
+  },
+  {
+    id: "video",
+    name: "Video & streaming",
+    icon: "\u25B6\uFE0F",
+    domains: ["youtube.com", "netflix.com", "twitch.tv", "disneyplus.com", "hulu.com", "primevideo.com"],
+  },
+  {
+    id: "news",
+    name: "News",
+    icon: "\u{1F4F0}",
+    domains: ["cnn.com", "bbc.com", "nytimes.com", "theguardian.com", "news.com.au", "buzzfeed.com"],
+  },
+  {
+    id: "sports",
+    name: "Sports",
+    icon: "\u{1F3C0}",
+    domains: ["espn.com", "nba.com", "nfl.com", "mlb.com", "skysports.com", "foxsports.com"],
+  },
+  {
+    id: "gaming",
+    name: "Gaming",
+    icon: "\u{1F3AE}",
+    domains: ["steampowered.com", "epicgames.com", "roblox.com", "ign.com", "gamespot.com", "twitch.tv"],
+  },
+  {
+    id: "shopping",
+    name: "Shopping",
+    icon: "\u{1F6CD}\uFE0F",
+    domains: ["amazon.com", "ebay.com", "temu.com", "aliexpress.com", "etsy.com", "shein.com"],
+  },
+  {
+    id: "adult",
+    name: "Adult",
+    icon: "\u{1F51E}",
+    domains: ["pornhub.com", "xvideos.com", "xnxx.com", "redtube.com", "onlyfans.com"],
+  },
+];
+
+const POPULAR_SITES = [
+  "youtube.com",
+  "netflix.com",
+  "facebook.com",
+  "instagram.com",
+  "x.com",
+  "reddit.com",
+  "tiktok.com",
+  "amazon.com",
+  "buzzfeed.com",
+  "pinterest.com",
+];
 
 let unlockToken = "";
 let readyAt = 0;
 let expiresAt = 0;
 let countdownTimer;
 let autoLockTimer;
+let blockedDomains = new Set();
 
 setupPassword.addEventListener("input", () => updateCount(setupPassword, setupCount));
 newPassword.addEventListener("input", () => updateCount(newPassword, newPasswordCount));
@@ -51,6 +114,8 @@ completeUnlockButton.addEventListener("click", onCompleteUnlock);
 cancelUnlockButton.addEventListener("click", lockSettings);
 addForm.addEventListener("submit", onAddTarget);
 blockedList.addEventListener("click", onBlockListAction);
+categoryGrid.addEventListener("click", onCategoryAction);
+popularGrid.addEventListener("click", onPopularAction);
 changePasswordForm.addEventListener("submit", onChangePassword);
 lockButton.addEventListener("click", lockSettings);
 window.addEventListener("pagehide", clearSession);
@@ -179,6 +244,69 @@ async function onAddTarget(event) {
   );
 }
 
+async function onCategoryAction(event) {
+  const button = event.target.closest("button[data-category]");
+  if (!button || button.classList.contains("is-blocked")) {
+    return;
+  }
+  const category = CATEGORIES.find((item) => item.id === button.dataset.category);
+  if (!category) {
+    return;
+  }
+
+  clearMessage(categoryMessage);
+  await runWithButton(
+    button,
+    async () => {
+      const targets = category.domains.filter((domain) => !blockedDomains.has(domain));
+      const response = await addTargetBundle(targets);
+      renderDashboard(response.dashboard);
+      const detail = response.addedCount === 1 ? "website" : "websites";
+      setMessage(categoryMessage, `${response.addedCount} ${detail} added from ${category.name}.`, true);
+    },
+    categoryMessage,
+  );
+}
+
+async function onPopularAction(event) {
+  const button = event.target.closest("button[data-domain]");
+  if (!button || button.classList.contains("is-blocked")) {
+    return;
+  }
+
+  clearMessage(popularMessage);
+  await runWithButton(
+    button,
+    async () => {
+      const response = await sendMessage({
+        type: "ADD_TARGET",
+        unlockToken,
+        target: button.dataset.domain,
+      });
+      renderDashboard(response.dashboard);
+      setMessage(popularMessage, `${button.dataset.domain} added to your block list.`, true);
+    },
+    popularMessage,
+  );
+}
+
+async function addTargetBundle(targets) {
+  try {
+    return await sendMessage({ type: "ADD_TARGETS", unlockToken, targets });
+  } catch (error) {
+    if (error.message !== "Unknown request.") {
+      throw error;
+    }
+
+    let dashboard;
+    for (const target of targets) {
+      const response = await sendMessage({ type: "ADD_TARGET", unlockToken, target });
+      dashboard = response.dashboard;
+    }
+    return { dashboard, addedCount: targets.length };
+  }
+}
+
 async function onBlockListAction(event) {
   const button = event.target.closest("button[data-id]");
   if (!button) {
@@ -281,6 +409,7 @@ function renderDashboard(dashboard) {
   blockedCount.textContent = String(blockedItems.length);
   emptyState.classList.toggle("is-hidden", blockedItems.length > 0);
   blockedList.replaceChildren(...blockedItems.map(createListItem));
+  renderDiscoveries(blockedItems);
 
   passwordEntries.textContent = String(stats.passwordEntries);
   successfulUnlocks.textContent = String(stats.successfulUnlocks);
@@ -288,6 +417,70 @@ function renderDashboard(dashboard) {
   lastUnlocked.textContent = stats.lastUnlockedAt
     ? `Last unlocked ${formatDate(stats.lastUnlockedAt)}`
     : "Never unlocked";
+}
+
+function renderDiscoveries(blockedItems) {
+  blockedDomains = new Set(
+    blockedItems.filter((item) => item.kind === "site" && !item.removeAfter).map((item) => item.value),
+  );
+  categoryGrid.replaceChildren(
+    ...CATEGORIES.map((category) => createCategoryCard(category, blockedDomains)),
+  );
+  popularGrid.replaceChildren(
+    ...POPULAR_SITES.map((domain) => createPopularCard(domain, blockedDomains.has(domain))),
+  );
+}
+
+function createCategoryCard(category, blockedDomains) {
+  const blockedCountForCategory = category.domains.filter((domain) => blockedDomains.has(domain)).length;
+  const isBlocked = blockedCountForCategory === category.domains.length;
+  const card = document.createElement("article");
+  card.className = "category-card";
+
+  const icon = document.createElement("span");
+  icon.className = "category-icon";
+  icon.textContent = category.icon;
+  icon.setAttribute("aria-hidden", "true");
+
+  const copy = document.createElement("div");
+  copy.className = "category-copy";
+  const name = document.createElement("strong");
+  name.textContent = category.name;
+  const detail = document.createElement("small");
+  detail.textContent = isBlocked
+    ? "All included sites blocked"
+    : `${blockedCountForCategory} of ${category.domains.length} blocked`;
+  copy.append(name, detail);
+
+  const button = createQuickAddButton(isBlocked, `Block ${category.name} websites`);
+  button.dataset.category = category.id;
+  card.append(icon, copy, button);
+  return card;
+}
+
+function createPopularCard(domain, isBlocked) {
+  const card = document.createElement("article");
+  card.className = "popular-card";
+  const copy = document.createElement("div");
+  copy.className = "popular-copy";
+  const name = document.createElement("strong");
+  name.textContent = domain;
+  copy.append(name);
+
+  const button = createQuickAddButton(isBlocked, `Block ${domain}`);
+  button.dataset.domain = domain;
+  card.append(createFavicon(domain), copy, button);
+  return card;
+}
+
+function createQuickAddButton(isBlocked, label) {
+  const button = document.createElement("button");
+  button.className = `quick-add-button${isBlocked ? " is-blocked" : ""}`;
+  button.type = "button";
+  button.textContent = isBlocked ? "\u2713" : "+";
+  button.setAttribute("aria-label", isBlocked ? `${label.replace("Block ", "")} already blocked` : label);
+  button.disabled = isBlocked;
+  return button;
 }
 
 function createListItem(item) {
@@ -328,9 +521,39 @@ function createListItem(item) {
     pendingRemoval ? `Cancel removal of ${item.label}` : `Schedule removal of ${item.label}`,
   );
 
-  main.append(badge, copy);
+  main.append(createFavicon(domainFromItem(item)), badge, copy);
   listItem.append(main, action);
   return listItem;
+}
+
+function domainFromItem(item) {
+  if (item.kind === "site") {
+    return item.value;
+  }
+  try {
+    return new URL(item.value).hostname;
+  } catch {
+    return item.label;
+  }
+}
+
+function createFavicon(domain) {
+  const wrapper = document.createElement("span");
+  wrapper.className = "site-favicon-wrap";
+  const image = document.createElement("img");
+  image.className = "site-favicon";
+  image.alt = "";
+  image.src = faviconUrl(domain);
+  image.addEventListener("error", () => image.classList.add("is-missing"), { once: true });
+  wrapper.append(image);
+  return wrapper;
+}
+
+function faviconUrl(domain) {
+  const url = new URL(chrome.runtime.getURL("/_favicon/"));
+  url.searchParams.set("pageUrl", `https://${domain}`);
+  url.searchParams.set("size", "32");
+  return url.toString();
 }
 
 function updateCount(input, output) {
@@ -373,7 +596,7 @@ function clearMessage(element) {
 }
 
 function clearMessages() {
-  [setupError, unlockError, delayMessage, addMessage, changePasswordMessage].forEach(clearMessage);
+  [setupError, unlockError, delayMessage, addMessage, categoryMessage, popularMessage, changePasswordMessage].forEach(clearMessage);
 }
 
 function formatDate(value) {

@@ -89,6 +89,8 @@ async function handleMessage(message) {
       return getDashboard(message.unlockToken);
     case "ADD_TARGET":
       return addTarget(message.unlockToken, message.target);
+    case "ADD_TARGETS":
+      return addTargets(message.unlockToken, message.targets);
     case "QUICK_ADD_SITE":
       return quickAddSite(message.target);
     case "SCHEDULE_REMOVAL":
@@ -209,6 +211,45 @@ async function addTarget(unlockToken, rawTarget) {
   const state = await finalizeExpiredRemovals();
   const result = await addTargetToState(state, rawTarget);
   return { dashboard: toDashboard(result.state) };
+}
+
+async function addTargets(unlockToken, rawTargets) {
+  await requireCompletedSession(unlockToken);
+  const state = await finalizeExpiredRemovals();
+  if (!Array.isArray(rawTargets) || rawTargets.length === 0) {
+    throw new Error("Choose at least one website to block.");
+  }
+
+  const uniqueTargets = [];
+  const knownKeys = new Set(state.blockedItems.map((item) => item.key));
+  for (const rawTarget of rawTargets) {
+    const target = normalizeTarget(rawTarget);
+    if (!knownKeys.has(target.key)) {
+      uniqueTargets.push(target);
+      knownKeys.add(target.key);
+    }
+  }
+
+  if (state.blockedItems.length + uniqueTargets.length > MAX_BLOCKED_ITEMS) {
+    throw new Error(`The block list supports up to ${MAX_BLOCKED_ITEMS} entries.`);
+  }
+
+  const now = new Date().toISOString();
+  const additions = uniqueTargets.map((target, index) => ({
+    ...target,
+    id: state.nextRuleId + index,
+    createdAt: now,
+  }));
+  const blockedItems = [...state.blockedItems, ...additions];
+  await syncRules(blockedItems);
+  await chrome.storage.local.set({
+    blockedItems,
+    nextRuleId: state.nextRuleId + additions.length,
+  });
+  state.blockedItems = blockedItems;
+  state.nextRuleId += additions.length;
+
+  return { dashboard: toDashboard(state), addedCount: additions.length };
 }
 
 async function quickAddSite(rawTarget) {

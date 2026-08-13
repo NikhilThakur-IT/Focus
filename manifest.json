@@ -9,6 +9,7 @@
     "activeTab",
     "alarms",
     "declarativeNetRequest",
+    "favicon",
     "storage"
   ],
   "host_permissions": [
